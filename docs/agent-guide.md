@@ -3,7 +3,7 @@
 A study archive for the Rust language, organized by topic. Each topic is a
 crate at the repository root, and each program in it runs on its own.
 
-- Read `README.md` first. It covers the layout, the two build profiles and
+- `README.md` covers the layout, the two build profiles and
   their limits, and the build, test and lint commands. `.project.toml` holds
   the topic roadmap: each planned topic's group, name and purpose, in study
   order.
