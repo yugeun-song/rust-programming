@@ -3,15 +3,15 @@
 # and the layout rules that are easy to forget.
 
 [layout]
-topic = "<topic>/src/bin/<name>.rs, discovered by cargo; the crate is listed in members"
+topic = "crates/<topic>/src/bin/<name>.rs, discovered by cargo; the crate is listed in members"
 unique_names = "binary names must be unique across topics; all targets share target/debug/"
-central_config = "profiles and codegen flags live at the root; a member [profile] is ignored"
+central_config = "workspace package metadata, lints, profiles and codegen flags live at the root; a member [profile] is ignored"
 
 [taxonomy]
-# Planned topics in study order. `group` is the second level; the directory
-# layout stays flat, one crate per topic, several programs per crate. Names are
-# the words TRPL, rust-by-example and std use. Topics are created on demand, so
-# most of this list is not on disk yet.
+# Planned topics in study order. `group` records each topic's theme while crates
+# stay flat under `crates/<name>/`. Names are the words TRPL, rust-by-example
+# and std use. Topics are created on demand, so most of this list is not on disk
+# yet.
 topics = [
   { group = "basics", name = "format",       purpose = "println! and std::fmt: Display, Debug, width, precision, padding." },
   { group = "basics", name = "variable",     purpose = "let, mut, shadowing, scope, deferred initialization." },

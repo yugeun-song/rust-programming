@@ -1,11 +1,10 @@
 # Rust build artifacts
 /target
-/tools/scaffold/target
 **/*.rs.bk
 
-# scaffold's lock and temporary manifest, present only during a run
-/.scaffold.lock
-/.Cargo.toml.scaffold.*
+# xtask's lock and temporary manifest, present only during a run
+/.xtask.lock
+/.Cargo.toml.xtask.*
 
 # Keep Cargo.lock. The workspace builds binaries, so the lockfile is committed for
 # reproducible builds. The negation re-includes it in case a global gitignore

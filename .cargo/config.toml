@@ -1,14 +1,21 @@
-# Codegen flags for every build, debug and release alike.
-#   force-frame-pointers  rbp-based frames, so gdb, perf and valgrind unwind reliably
-#   link-dead-code        keeps functions written but never called. Effective in
-#                         debug; in release, lto = "thin" drops them at the IR
-#                         level, before the linker sees a section to keep
-#   relocation-model      non-PIE, so objdump addresses match runtime addresses
-#   dwarf-version         DWARF 5, the richest debug format the installed tools read
+[alias]
+xtask = "run --quiet --locked --package xtask --"
+gnu = "run --quiet --locked --package xtask -- gnu"
+llvm = "run --quiet --locked --package xtask -- llvm"
+
+# Codegen flags applied to workspace builds (Cargo's profile-rustflags is still
+# unstable on stable Cargo, so these flags are shared by dev and release).
+#   force-frame-pointers     rbp-based frames for accurate gdb, perf and valgrind unwinding
+#   link-dead-code           keeps uncalled functions in debug; release lto = "fat" drops
+#                            them at the IR level before linking
+#   relocation-model         non-PIE, so objdump addresses match runtime addresses
+#   dwarf-version            DWARF 5 for debug builds (ignored when debug = false)
+#   collapse-macro-debuginfo keeps macro expansion source locations in DWARF (ignored when debug = false)
 [build]
 rustflags = [
     "-C", "force-frame-pointers=yes",
     "-C", "link-dead-code",
     "-C", "relocation-model=static",
     "-C", "dwarf-version=5",
+    "-C", "collapse-macro-debuginfo=no",
 ]

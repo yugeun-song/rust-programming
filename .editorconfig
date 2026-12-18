@@ -15,7 +15,7 @@ indent_style = space
 indent_size = 2
 
 # 4 matches Cargo.toml and .cargo/config.toml, and the members entries
-# ./scaffold writes. The roadmap tables in .project.toml are 2.
+# cargo xtask writes. The roadmap tables in .project.toml are 2.
 [*.toml]
 indent_style = space
 indent_size = 4
@@ -29,6 +29,6 @@ indent_size = 2
 # Markdown allows trailing whitespace (hard line break), so do not trim it.
 trim_trailing_whitespace = false
 
-[{scaffold,*.sh,*.bash,*.zsh}]
+[*.{sh,bash,zsh}]
 indent_style = space
 indent_size = 4

@@ -1,3 +1,0 @@
-[package]
-name = "control_flow"
-edition.workspace = true

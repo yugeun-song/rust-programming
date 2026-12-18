@@ -1,26 +1,60 @@
 [workspace]
 resolver = "3"
 
-# One member per topic, kept sorted by ./scaffold. Programs inside a topic are
-# found by Cargo through the src/bin convention and need no entry here.
-members = ["control_flow", "expression", "format", "function", "primitive", "variable"]
+# One member per topic under crates/<topic>, grouped by theme in .project.toml.
+# Programs inside a topic are found by Cargo through the src/bin convention and
+# need no entry here.
+members = [
+    # examples
+    "crates/control_flow",
+    "crates/expression",
+    "crates/format",
+    "crates/function",
+    "crates/primitive",
+    "crates/variable",
+
+    # tooling
+    "xtask",
+]
+default-members = ["crates/*"]
 
 [workspace.package]
+version = "0.0.0"
 edition = "2024"
+publish = false
 
-# Debug build: nothing optimized away or reordered, except that inline(always)
-# is still folded in at opt-level 0. A single codegen unit with incremental
-# compilation off keeps symbol names and disassembly stable across rebuilds.
-# Codegen flags live in .cargo/config.toml.
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+unused_extern_crates = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Debug build: keep Rust-to-assembly mapping and every symbol intact. Nothing is
+# optimized away or reordered (except #[inline(always)] at opt-level 0), debug
+# info is embedded directly in the binary, and a single codegen unit with
+# incremental off keeps symbols and disassembly stable across rebuilds.
+# Additional debug codegen flags live in .cargo/config.toml.
 [profile.dev]
+opt-level = 0
 debug = "full"
+split-debuginfo = "off"
+strip = "none"
+debug-assertions = true
+overflow-checks = true
+lto = false
 incremental = false
 codegen-units = 1
 
-# Release build: the tuning production Rust binaries normally ship with, except
-# that debug info and symbols are kept so perf and gdb still work on it.
+# Release build: tuned for maximum runtime performance with full LTO, a single
+# codegen unit, and stripped symbols. Keeps panic = "unwind" so catch_unwind
+# lessons still work in release.
 [profile.release]
-lto = "thin"
+opt-level = 3
+lto = "fat"
 codegen-units = 1
-debug = "full"
-strip = "none"
+debug = false
+strip = "symbols"
+debug-assertions = false
+overflow-checks = false
+incremental = false

@@ -1,51 +1,47 @@
 # rust-programming
 
 A study archive for the Rust language, organized by topic. Each topic is a crate
-at the repository root, and each program in it runs on its own. The build is
+under `crates/<topic>/`, and each program in it runs on its own. The build is
 tuned so a debug binary reads next to its disassembly.
 
 ## Layout
 
 ```text
-Cargo.toml              [workspace] members, profiles
-.cargo/config.toml      codegen flags
-scaffold                shim that runs tools/scaffold
-tools/scaffold/         the scaffolding tool, a workspace of its own
-    src/main.rs         the tool
-    tests/scaffold.rs   its test suite
-    completions/        bash and zsh completion for ./scaffold
-<topic>/
-    Cargo.toml          three lines, inherits the workspace
-    src/lib.rs          code shared by the topic's programs, optional
-    src/bin/<name>.rs   one program
-    src/bin/<name>/     one program that needs more than one file
+Cargo.toml                    [workspace] members, default-members, package metadata, lints, profiles
+.cargo/config.toml            xtask alias and codegen flags
+rustfmt.toml                  stable Rust Style Guide formatting rules
+xtask/                        workspace automation crate (cargo xtask)
+    src/                      CLI, manifest, roadmap, fs_util, check, error modules
+    tests/xtask.rs            integration test suite
+crates/
+    <topic>/
+        Cargo.toml            inherits workspace package metadata and lints
+        src/lib.rs            code shared by the topic's programs, optional
+        src/bin/<name>.rs     one program
+        src/bin/<name>/       one program that needs more than one file
 ```
 
-Topic crates sit at the root and are listed in `members`, the way tokio and serde
-lay out their workspaces. Inside a topic the `src/bin` convention applies, so a
-new program is just a new file, or a directory with `main.rs` when it needs more
-than one; a new topic needs a three-line `Cargo.toml` and one line in `members`,
-which `./scaffold <topic> [program ...]` writes.
+Topic crates sit under `crates/<topic>/` and are listed in `members` under
+`# <theme>` section comments matching `.project.toml`, the layout major Rust
+workspaces like ripgrep, rust-analyzer and bevy use. `default-members = ["crates/*"]`
+keeps bare `cargo build` focused on the study crates while `cargo test --workspace`,
+`cargo clippy --workspace` and `cargo fmt --all` cover `xtask` as well.
 
-The scaffolding tool is a Rust program under `tools/scaffold`. It declares an
-empty `[workspace]` of its own, so its one dependency, `toml_edit`, stays out of
-the study workspace, its lockfile and `cargo build --workspace`. It reads and
-rewrites `members` through that TOML parser instead of matching lines: the new
-entry is spliced in at its sorted position, the entries already there keep
-their order, comments and formatting, and a topic already listed leaves the
-manifest alone. Every file is created fresh, never through an existing path or
-a symlink, and a run that fails halfway removes what it wrote. The tool locks
-`.scaffold.lock` in the root for the whole read and rewrite, so a second run
-waits instead of racing and a lock file left by a killed run is harmless. It
-verifies the manifest after writing it and refuses to report an edit it did not
-make. `--dry-run` prints exactly what the real run prints, minus the writes.
+Inside a topic the `src/bin` convention applies, so a new program is just a new
+file, or a directory with `main.rs` when it needs more than one.
+`cargo xtask new <topic> [program ...]` creates or extends a topic crate,
+inserts `"crates/<topic>"` into the matching `# <theme>` section of `members`,
+and when `--theme <name>` (and optionally `--purpose "..."`) is passed, also
+registers a new theme and topic in `.project.toml`.
 
-The tool carries its own tests, which build synthetic workspaces in a temporary
-directory and drive the binary against them. Completion for topic names lives in
-`tools/scaffold/completions`: source `scaffold.bash` from `~/.bashrc`, or put
-`scaffold.zsh` on `$fpath` as `_scaffold`. Both read the topic list from
-`scaffold --topics`, through the built binary when there is one, so they stay in
-step with the roadmap and the crates on disk.
+The automation crate lives under `xtask/` and is wired through `[alias]` in
+`.cargo/config.toml` (`cargo run --quiet --locked --package xtask --`), so it
+works from any subdirectory in the repository. It rewrites `Cargo.toml` and
+`.project.toml` through `toml_edit` instead of matching lines, preserving
+comments and formatting, locks `.xtask.lock` in the root during edits, rolls
+back partial writes on failure, and supports `--dry-run`. `cargo xtask topics`
+lists every known topic, and `cargo xtask check` runs `fmt`, `clippy -D warnings`
+and `test` across the whole workspace.
 
 Binary names must be unique across topics, since every target lands in
 `target/debug/`. Profiles work only in the root manifest: cargo warns about and
@@ -54,21 +50,23 @@ ignores a `[profile]` in a member. `.project.toml` holds the topic roadmap.
 ## Build and run
 
 ```sh
-cargo build                    # debug
-cargo build --release          # optimized, still debuggable
+cargo build                    # debug (study crates only: full DWARF, symbols, 1:1 asm)
+cargo build --release          # release (opt-level 3, fat LTO, stripped)
+cargo gnu build                # build with GNU toolchain (gcc + ld.bfd)
+cargo llvm build               # build with LLVM toolchain (clang + ld.lld)
+cargo llvm build --release     # release build with LLVM toolchain
 cargo run -p format --bin hello_world
-cargo test --workspace
-cargo test --manifest-path tools/scaffold/Cargo.toml   # the scaffolding tool
-cargo clippy --workspace --all-targets
-cargo fmt --all
-ls */src/bin/                  # every program, by topic
+cargo xtask check              # fmt --check + clippy -D warnings + test --workspace
+cargo xtask new <topic> [program ...] [--theme <name>] [--purpose "<text>"]
+cargo xtask topics             # list known topics
+ls crates/*/src/bin/           # every program, by topic
 ```
 
 Neither profile needs an argument or an environment variable. Clippy runs
 without `-D warnings` on purpose: a program breaks a style lint wherever the
 lesson calls for it, while the correctness group is deny-by-default already, so
-a real mistake still fails the run. The tool under `tools/scaffold` is ordinary
-code and is held to `-D warnings`.
+a real mistake still fails the run. The tool under `xtask/` is ordinary code and
+is held to `-D warnings`.
 
 ```sh
 cargo rustc -p format --bin hello_world -- --emit asm   # assembly
@@ -77,36 +75,48 @@ cargo expand -p format --bin hello_world                # macro expansion
 
 ## Profiles
 
-Debug keeps source and assembly in step: `opt-level = 0`, `codegen-units = 1`,
-`incremental = false`, `debug = "full"`, unstripped, with debug assertions and
-overflow checks on. The flags in `.cargo/config.toml` add `link-dead-code`, so
-uncalled functions still reach the debug binary, though release `lto = "thin"`
-drops them anyway; `relocation-model=static`, so objdump
-addresses are the ones gdb, perf and valgrind report at runtime;
-`force-frame-pointers=yes` for accurate unwinding; and `dwarf-version=5`.
+Debug keeps Rust source and assembly as close to 1:1 as stable rustc allows:
+`opt-level = 0`, `codegen-units = 1`, `incremental = false`, `debug = "full"`,
+`split-debuginfo = "off"`, `strip = "none"`, `lto = false`, with debug
+assertions and overflow checks on. The flags in `.cargo/config.toml` add
+`link-dead-code`, so uncalled functions still reach the debug binary;
+`relocation-model=static`, so objdump addresses match runtime addresses;
+`force-frame-pointers=yes` for accurate unwinding; `dwarf-version=5`; and
+`collapse-macro-debuginfo=no` so macro expansions keep source locations in DWARF.
 
-Release adds `lto = "thin"` and `codegen-units = 1`, the usual production tuning,
-but keeps debug info, symbols and frame pointers so perf and gdb still work.
+Release targets maximum runtime performance: `opt-level = 3`, `lto = "fat"`,
+`codegen-units = 1`, `debug = false`, `strip = "symbols"`, `debug-assertions = false`,
+`overflow-checks = false`, and `incremental = false`. It keeps `panic = "unwind"`
+so `std::panic::catch_unwind` lessons still work under `--release`. Because
+Cargo's `profile-rustflags` is not yet stabilized, `.cargo/config.toml` flags
+apply to both profiles: `dwarf-version` and `collapse-macro-debuginfo` are
+no-ops when `debug = false`, `lto = "fat"` drops dead code at the IR level, and
+for CPU-specific benchmarking you can pass `RUSTFLAGS="-C target-cpu=native"`
+on the command line.
 
 Three limits are worth knowing. `#[inline(always)]` is folded even at
 `opt-level = 0`; use `#[inline(never)]`, or a one-off `RUSTFLAGS` that repeats
-the four flags from `.cargo/config.toml` and adds `-C no-prepopulate-passes`,
+the five flags from `.cargo/config.toml` and adds `-C no-prepopulate-passes`,
 since `RUSTFLAGS` replaces `build.rustflags` instead of extending it. Confine
 that one-off to debug: next to `link-dead-code` the flag leaves the release
 link with undefined symbols, so it cannot be permanent.
-Macros expand before code generation and leave nothing in DWARF, so read them
-with `cargo expand`. Sanitizers and `cargo fuzz` need nightly, so on stable use
-valgrind for leaks and memory errors.
+Macros expand before code generation and leave limited structure in DWARF, so
+read them with `cargo expand`. Sanitizers and `cargo fuzz` need nightly, so on
+stable use valgrind for leaks and memory errors.
 
 ## Requirements
 
-rustup with the stable toolchain, plus a C toolchain for `cc`, which rustc calls
-as the linker driver; gcc and clang both work. `rust-toolchain.toml` installs
+rustup with the stable toolchain, plus either or both C/linker toolchains:
+- GNU: `gcc` and `ld.bfd` (plus `objdump` and `rust-gdb` for inspection)
+- LLVM: `clang` and `ld.lld` (plus `llvm-objdump` and `rust-lldb` for inspection)
+
+`cargo gnu <cmd>` and `cargo llvm <cmd>` (aliases for `cargo xtask gnu` and
+`cargo xtask llvm`) preserve all codegen flags from `.cargo/config.toml` and
+append the selected linker driver and linker. `rust-toolchain.toml` installs
 `rustfmt`, `clippy`, `rust-src` and `rust-analyzer` on first use. The first
-`./scaffold` run compiles the tool, which needs Rust 1.89 or newer, and fetches
+`cargo xtask` run compiles the tool, which needs Rust 1.89 or newer, and fetches
 `toml_edit` from crates.io; the topic crates themselves have no dependencies.
-The shim follows a symlink to itself and falls back to `~/.cargo/bin/cargo` when
-`cargo` is not on `PATH`. Nothing else is required.
+Nothing else is required.
 
 Optional: `gdb` and `lldb` behind `rust-gdb` and `rust-lldb`, `binutils` for
 `objdump -dS --demangle` and `readelf`, `perf`, `strace`, `ltrace`, `valgrind`,

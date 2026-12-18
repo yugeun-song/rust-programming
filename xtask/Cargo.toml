@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.89"
+publish.workspace = true
+
+[dependencies]
+toml_edit = "0.25"
+
+[lints]
+workspace = true
