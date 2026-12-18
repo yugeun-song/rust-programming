@@ -1,5 +1,5 @@
 # Rust build artifacts
-/target
+/target/
 **/*.rs.bk
 
 # xtask's lock and temporary manifest, present only during a run
@@ -11,7 +11,6 @@
 # excludes it.
 !Cargo.lock
 
-# --- debug / profiling byproducts ---
 # perf
 perf.data
 perf.data.old
@@ -56,15 +55,12 @@ gmon.out
 .lldb_history
 sccache.log
 
-# --- ffi byproducts (hand-compiled C for the ffi topic) ---
+# ffi byproducts (hand-compiled C for the ffi topic)
 *.o
 *.a
 *.so
 
-# harness worktrees; a committed .claude/settings.json stays visible
-.claude/worktrees/
-
-# --- editor / OS noise ---
+# Editor and patch leftovers
 *.swp
 *.swo
 *~
@@ -72,5 +68,55 @@ sccache.log
 *.rej
 .idea/
 .vscode/
+
+# OS files
 .DS_Store
 Thumbs.db
+
+# AI tool artifacts
+.agent/
+.agents/
+.aider*
+.augment/
+.claude/
+.cline/
+.codeium/
+.codex/
+.continue/
+.crush/
+.cursor/
+.devin/
+.factory/
+.gemini/
+.junie/
+.kiro/
+.mcp.json
+.opencode/
+.qwen/
+.roo/
+.roomodes
+.serena/
+.specstory/
+.windsurf/
+_agent/
+_agents/
+opencode.json
+opencode.jsonc
+.clinerules
+.cursorrules
+.github/copilot-instructions.md
+.github/instructions/
+.goosehints
+.hermes.md
+.roorules*
+.rules
+.windsurfrules
+AGENT.md
+AGENTS.local.md
+AGENTS.override.md
+CLAUDE.local.md
+CRUSH.local.md
+CRUSH.md
+HERMES.md
+QWEN.md
+WARP.md
