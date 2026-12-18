@@ -11,7 +11,7 @@ Cargo.toml                    [workspace] members, default-members, package meta
 .cargo/config.toml            xtask alias and codegen flags
 rustfmt.toml                  stable Rust Style Guide formatting rules
 xtask/                        workspace automation crate (cargo xtask)
-    src/                      CLI, manifest, roadmap, fs_util, check, error modules
+    src/                      CLI, manifest, roadmap, fs_util, check, toolchain, error modules
     tests/xtask.rs            integration test suite
 crates/
     <topic>/
@@ -21,18 +21,20 @@ crates/
         src/bin/<name>/       one program that needs more than one file
 ```
 
-Topic crates sit under `crates/<topic>/` and are listed in `members` under
-`# <theme>` section comments matching `.project.toml`, the layout major Rust
-workspaces like ripgrep, rust-analyzer and bevy use. `default-members = ["crates/*"]`
+Topic crates sit under `crates/<topic>/`, listed in `Cargo.toml` `members`
+(under `# examples`, separate from `# tooling` for `xtask`) and grouped by
+theme in `.project.toml`, the layout major Rust workspaces like ripgrep,
+rust-analyzer and bevy use. `default-members = ["crates/*"]`
 keeps bare `cargo build` focused on the study crates while `cargo test --workspace`,
 `cargo clippy --workspace` and `cargo fmt --all` cover `xtask` as well.
 
 Inside a topic the `src/bin` convention applies, so a new program is just a new
 file, or a directory with `main.rs` when it needs more than one.
 `cargo xtask new <topic> [program ...]` creates or extends a topic crate,
-inserts `"crates/<topic>"` into the matching `# <theme>` section of `members`,
-and when `--theme <name>` (and optionally `--purpose "..."`) is passed, also
-registers a new theme and topic in `.project.toml`.
+inserts `"crates/<topic>"` into `members` (matching a `# <theme>` section if
+present, or alphabetically under `# examples`), and when `--theme <name>`
+(and optionally `--purpose "..."`) is passed, also registers a new theme and
+topic in `.project.toml`.
 
 The automation crate lives under `xtask/` and is wired through `[alias]` in
 `.cargo/config.toml` (`cargo run --quiet --locked --package xtask --`), so it
@@ -62,11 +64,10 @@ cargo xtask topics             # list known topics
 ls crates/*/src/bin/           # every program, by topic
 ```
 
-Neither profile needs an argument or an environment variable. Clippy runs
-without `-D warnings` on purpose: a program breaks a style lint wherever the
-lesson calls for it, while the correctness group is deny-by-default already, so
-a real mistake still fails the run. The tool under `xtask/` is ordinary code and
-is held to `-D warnings`.
+Neither profile needs an argument or an environment variable. `cargo xtask check`
+runs `cargo clippy --workspace --all-targets -- -D warnings` across all crates
+(including topic crates and `xtask/`). When a study lesson intentionally
+triggers a lint, annotate it with `#[expect(..., reason = "...")]`.
 
 ```sh
 cargo rustc -p format --bin hello_world -- --emit asm   # assembly
@@ -115,7 +116,8 @@ rustup with the stable toolchain, plus either or both C/linker toolchains:
 append the selected linker driver and linker. `rust-toolchain.toml` installs
 `rustfmt`, `clippy`, `rust-src` and `rust-analyzer` on first use. The first
 `cargo xtask` run compiles the tool, which needs Rust 1.89 or newer, and fetches
-`toml_edit` from crates.io; the topic crates themselves have no dependencies.
+`toml_edit` from crates.io; topic crates stay minimal and declare shared
+dependencies (such as `rand`) under `[workspace.dependencies]` in `Cargo.toml`.
 Nothing else is required.
 
 Optional: `gdb` and `lldb` behind `rust-gdb` and `rust-lldb`, `binutils` for
