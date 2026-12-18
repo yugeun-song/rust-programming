@@ -1,6 +1,6 @@
 use std::panic;
 
-fn overflow_u8() {
+fn do_overflow_u8() {
     let mut x: u8 = u8::MAX;
     println!("x is {x}, the largest u8; adding 1 with strict_add");
     x = x.strict_add(1);
@@ -8,7 +8,7 @@ fn overflow_u8() {
 }
 
 fn main() {
-    let result = panic::catch_unwind(overflow_u8);
+    let result = panic::catch_unwind(do_overflow_u8);
 
     match result {
         Ok(()) => println!("completed normally"),
